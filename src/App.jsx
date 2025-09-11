@@ -1,60 +1,32 @@
-import { memo, useState } from "react";
 import ReactDOM from "react-dom/client";
-import { sleep } from "./utils";
-import products from "./data";
+import { updateNameInDB } from "./api";
+import { useActionState } from "react";
 
 export default function App() {
-  const [tab, setTab] = useState("home");
+  const [state, actionFunction, isPending] = useActionState(formAction, { name: JSON.parse(localStorage.getItem("name")) || "Anonymous user" });
 
-  function switchTab(tab) {
-    setTab(tab);
+  async function formAction(prevState, formData) {
+    try {
+      const newName = await updateNameInDB(formData.get("name"));
+      return { name: newName };
+    } catch (error) {
+      console.error(error.message);
+      return prevState;
+    }
   }
-
-  function setStyles(thisTab) {
-    return {
-      backgroundColor: tab === thisTab ? "#262626" : "white",
-      color: tab === thisTab ? "white" : "black",
-    };
-  }
-
-  return (
-    <main>
-      <nav>
-        <button onClick={() => switchTab("home")} style={setStyles("home")}>
-          Home
-        </button>
-        <button onClick={() => switchTab("products")} style={setStyles("products")}>
-          Products
-        </button>
-        <button onClick={() => switchTab("about")} style={setStyles("about")}>
-          About
-        </button>
-      </nav>
-      <div>
-        {tab === "home" && <h1>Home page</h1>}
-        {tab === "products" && <Products />}
-        {tab === "about" && <h1>About page</h1>}
-      </div>
-    </main>
-  );
-}
-
-// Wrapping this in memo so the list only renders once
-// The actual slowdown happens in the SlowProduct component
-const Products = memo(function () {
-  let productsList = products.map((product, i) => <SlowProduct key={product.id} product={product} />);
 
   return (
     <>
-      <h1>Products page</h1>
-      <ul>{productsList}</ul>
+      <p className="username">
+        Current user: <span>{state.name}</span>
+      </p>
+      <form action={actionFunction} disabled={isPending}>
+        {isPending && <p>Updating...</p>}
+        <input type="name" required name="name" />
+        <button type="submit">Update</button>
+      </form>
     </>
   );
-});
-
-function SlowProduct({ product }) {
-  sleep(1);
-  return <li>Product {product.name}</li>;
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
