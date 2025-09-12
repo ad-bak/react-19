@@ -1,49 +1,31 @@
+import { Suspense } from "react";
+import { use } from "react";
 import ReactDOM from "react-dom/client";
-import { updateNameInDB } from "./api";
-import { useActionState } from "react";
-import { useOptimistic } from "react";
-import { useFormStatus } from "react-dom";
 
-export default function App() {
-  const [state, actionFunction, isPending] = useActionState(formAction, {
-    error: null,
-    name: JSON.parse(localStorage.getItem("name")) || "Anonymous user",
-  });
+const fetchPromise = fetch("https://jsonplaceholder.typicode.com/todos/1").then((res) => res.json());
 
-  const [optimisticName, setOptimisticName] = useOptimistic(state.name);
-
-  async function formAction(prevState, formData) {
-    setOptimisticName(formData.get("name"));
-    state.error = null;
-    try {
-      const newName = await updateNameInDB(formData.get("name"));
-      return { name: newName };
-    } catch (error) {
-      console.error(error);
-      return { error, name: prevState.name };
-    }
-  }
-
+function PokemonData() {
+  const pokemon = use(fetchPromise);
   return (
-    <>
-      <p className="username">
-        Current user: <span>{optimisticName}</span>
-      </p>
-      <form action={actionFunction} disabled={isPending}>
-        <input type="name" required name="name" />
-        <MyButton type="submit">Update</MyButton>
-        {state.error && <p className="error">{state.error.message}</p>}
-      </form>
-    </>
+    <div>
+      <h1>{pokemon.title}</h1>
+      <p>{pokemon.completed.toString()}</p>
+
+      <p>{pokemon.id}</p>
+    </div>
   );
 }
 
-function MyButton({ children, ...rest }) {
-  const { pending } = useFormStatus();
+export default function App() {
   return (
-    <button {...rest} disabled={pending}>
-      {pending ? "Submitting" : children}
-    </button>
+    <>
+      <pre style={{ whiteSpace: "pre-wrap", wordWrap: "break-word" }}>
+        <Suspense fallback={<h1>Loading...</h1>}>
+          <PokemonData />
+        </Suspense>
+        <p>dsdsd</p>
+      </pre>
+    </>
   );
 }
 
